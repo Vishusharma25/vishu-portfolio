@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Engineering Hub — LLM Control Plane</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#040711;--card:rgba(255,255,255,.03);--bord:rgba(255,255,255,.07);--c:#0ea5e9;--p:#8b5cf6;--g:#10b981;--r:#ef4444;--y:#f59e0b;--tx:#f1f5f9;--txm:#94a3b8}
+    *{box-sizing:border-box;margin:0;padding:0} html{font-size:14px}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--p);border-radius:3px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:6px;font-weight:600;font-size:.9rem;cursor:pointer;border:none;transition:.2s;background:var(--card);color:var(--txm);border:1px solid var(--bord)}
+    .btn:hover{background:rgba(255,255,255,.08);color:var(--tx)}
+    .btn-pri{background:linear-gradient(135deg,var(--c),var(--p));color:#fff;border:none}
+    .btn-pri:hover{opacity:.9;box-shadow:0 0 16px rgba(14,165,233,.4)}
+
+    /* TOP HDR */
+    .hdr{height:60px;background:rgba(4,7,17,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--bord);display:flex;align-items:center;padding:0 24px;justify-content:space-between;position:fixed;top:0;left:0;right:0;z-index:100}
+    .h-logo{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+    .hl-ic{width:32px;height:32px;background:linear-gradient(135deg,var(--c),var(--p));border-radius:8px;display:flex;align-items:center;justify-content:center}
+    .h-stats{display:flex;gap:16px;font-size:.85rem;font-weight:600}
+    .hs-pill{padding:4px 12px;border-radius:50px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bord)}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--g);animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    /* LAYOUT */
+    .layout{display:flex;padding-top:60px;height:100vh}
+    .side{width:240px;border-right:1px solid var(--bord);background:rgba(4,7,17,.5);padding:24px 0;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+    .s-lbl{font-size:.7rem;color:var(--txm);text-transform:uppercase;font-weight:700;letter-spacing:.08em;padding:12px 24px 4px}
+    .s-item{padding:10px 24px;font-size:.95rem;font-weight:500;color:var(--txm);cursor:pointer;display:flex;align-items:center;gap:12px;transition:.2s;border-left:2px solid transparent}
+    .s-item:hover,.s-item.active{background:rgba(14,165,233,.08);color:var(--c);border-left-color:var(--c)}
+    .s-item i{width:20px;text-align:center}
+    .main{flex:1;overflow-y:auto;padding:32px;position:relative}
+
+    /* PAGES */
+    .page{display:none;animation:fade .3s ease}
+    .page.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+    .ph h1{font-size:1.8rem;font-weight:800;letter-spacing:-.03em;margin-bottom:6px}
+    .ph p{color:var(--txm)}
+
+    /* CARDS */
+    .c{background:var(--card);border:1px solid var(--bord);border-radius:12px;padding:22px;margin-bottom:24px}
+    .c-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .ch-t{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:10px}
+
+    /* GRIDS */
+    .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+    .sc{background:var(--card);border:1px solid var(--bord);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+    .sc-b{position:absolute;bottom:0;left:0;height:3px;background:var(--c);width:70%}
+    .sc-t{font-size:.8rem;color:var(--txm);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+    .sc-v{font-size:1.8rem;font-weight:800;font-family:'JetBrains Mono',monospace}
+
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .canvas-wrap{height:240px;position:relative}
+    canvas{width:100%!important;height:100%!important}
+
+    /* TABLES */
+    .t{width:100%;border-collapse:collapse}
+    .t th{text-align:left;padding:12px;font-size:.8rem;color:var(--txm);text-transform:uppercase;border-bottom:1px solid var(--bord)}
+    .t td{padding:14px 12px;font-size:.9rem;border-bottom:1px solid rgba(255,255,255,.02);vertical-align:middle}
+    .pill{padding:4px 10px;border-radius:50px;font-size:.75rem;font-weight:700}
+    .p-r{background:rgba(16,185,129,.15);color:var(--g)}.p-q{background:rgba(245,158,11,.15);color:var(--y)}.p-f{background:rgba(239,68,68,.15);color:var(--r)}.p-s{background:rgba(14,165,233,.15);color:var(--c)}
+    code{font-family:'JetBrains Mono',monospace;font-size:.85rem;background:rgba(255,255,255,.05);padding:2px 6px;border-radius:4px}
+    .prog{width:120px;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+    .prog-f{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c),var(--p));transition:width .5s}
+
+    /* CLUSTER */
+    .clust-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+    .node{background:var(--card);border:1px solid var(--bord);border-radius:8px;padding:16px;transition:.2s}
+    .node:hover{border-color:var(--txm)}
+    .n-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .n-nm{font-family:'JetBrains Mono';font-weight:700;font-size:.9rem}
+    .n-st{width:10px;height:10px;border-radius:50%}
+    .st-ok{background:var(--g);box-shadow:0 0 10px var(--g)}.st-wrn{background:var(--y);box-shadow:0 0 10px var(--y)}.st-err{background:var(--r);box-shadow:0 0 10px var(--r)}
+    .n-m{display:flex;justify-content:space-between;font-size:.75rem;margin-bottom:6px}
+    .n-m-l{color:var(--txm)}
+    .n-bar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-bottom:10px}
+    .n-fill{height:100%;background:var(--c)}
+
+    /* LOGS */
+    .log-box{background:#000;border:1px solid var(--bord);border-radius:8px;height:400px;overflow-y:auto;padding:16px;font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.7}
+    .log{display:flex;gap:16px;margin-bottom:4px;animation:slide-in .2s ease-out}
+    @keyframes slide-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+    .l-t{color:var(--txm);flex-shrink:0}
+    .l-lvl{width:45px;flex-shrink:0}
+    .lvl-I{color:var(--c)}.lvl-W{color:var(--y)}.lvl-E{color:var(--r)}.lvl-S{color:var(--g)}
+    .l-msg{color:#d1d5db;word-break:break-all}
+
+    /* MODELS */
+    .mod-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+    .mc{background:var(--card);border:1px solid var(--bord);border-radius:12px;padding:20px}
+    .m-nm{font-size:1.2rem;font-weight:700;margin-bottom:4px}
+    .m-ver{font-size:.8rem;color:var(--txm);font-family:'JetBrains Mono';margin-bottom:16px}
+    .m-stat{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05)}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--bg);border:1px solid var(--bord);border-left:4px solid var(--c);padding:16px 24px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;gap:12px;transform:translateX(120%);transition:.4s}
+    .toast.show{transform:translateX(0)}
+  </style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="h-logo"><div class="hl-ic"><i class="fas fa-brain" style="color:#fff"></i></div> AI Hub Control Plane</div>
+  <div class="h-stats">
+    <div class="hs-pill"><div class="dot"></div> System Healthy</div>
+    <div class="hs-pill"><i class="fas fa-microchip" style="color:var(--c)"></i> AWS us-east-1</div>
+    <a href="../index.html" class="btn" style="padding:4px 12px;font-size:.8rem">Portfolio Back</a>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="side">
+    <div class="s-lbl">Monitoring</div>
+    <div class="s-item active" onclick="nav('dash')"><i class="fas fa-table-columns"></i> Dashboard</div>
+    <div class="s-item" onclick="nav('clust')"><i class="fas fa-server"></i> GPU Cluster</div>
+    <div class="s-item" onclick="nav('logs')"><i class="fas fa-terminal"></i> Log Stream</div>
+    <div class="s-lbl">Orchestration</div>
+    <div class="s-item" onclick="nav('jobs')"><i class="fas fa-list-check"></i> Job Queue</div>
+    <div class="s-item" onclick="nav('models')"><i class="fas fa-cubes"></i> Deployments</div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dash" class="page active">
+      <div class="ph">
+        <div><h1>System Dashboard</h1><p>Real-time telemetry across distributed A100/H100 clusters</p></div>
+        <button class="btn btn-pri" onclick="simRefresh()"><i class="fas fa-sync"></i> Sync Data</button>
+      </div>
+      
+      <div class="g4">
+        <div class="sc"><div class="sc-t">Active Nodes</div><div class="sc-v">32/32</div><div class="sc-b" style="background:var(--g);width:100%"></div></div>
+        <div class="sc"><div class="sc-t">GPU Utilization</div><div class="sc-v" id="gpu-util">87%</div><div class="sc-b" id="gpu-bar" style="width:87%"></div></div>
+        <div class="sc"><div class="sc-t">Running Jobs</div><div class="sc-v" id="job-cnt">4</div><div class="sc-b" style="background:var(--p);width:60%"></div></div>
+        <div class="sc"><div class="sc-t">Total FLOPS</div><div class="sc-v">2.4P</div><div class="sc-b" style="background:var(--y);width:85%"></div></div>
+      </div>
+
+      <div class="g2">
+        <div class="c">
+          <div class="c-hdr"><div class="ch-t"><i class="fas fa-chart-line" style="color:var(--c)"></i> Cluster Utilization</div><span class="pill p-r"><div class="dot" style="display:inline-block;width:6px;height:6px;margin-right:4px"></div>Live</span></div>
+          <div class="canvas-wrap"><canvas id="utilChart"></canvas></div>
+        </div>
+        <div class="c">
+          <div class="c-hdr"><div class="ch-t"><i class="fas fa-thermometer-half" style="color:var(--r)"></i> Thermal Output (°C)</div></div>
+          <div class="canvas-wrap"><canvas id="tempChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="c">
+        <div class="c-hdr"><div class="ch-t"><i class="fas fa-bolt" style="color:var(--y)"></i> Active Priority Jobs</div><button class="btn btn-sm" onclick="nav('jobs')">View All</button></div>
+        <table class="t">
+          <thead><tr><th>ID</th><th>Model Architecture</th><th>Allocated</th><th>Progress</th><th>ETA</th><th>Status</th></tr></thead>
+          <tbody id="dash-jobs"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CLUSTER -->
+    <div id="page-clust" class="page">
+      <div class="ph">
+        <div><h1>GPU Cluster Map</h1><p>Physical node status, VRAM, and thermal metrics</p></div>
+        <div>
+          <button class="btn" style="margin-right:10px" onclick="rebootNodes()"><i class="fas fa-power-off" style="color:var(--r)"></i> Emergency Reboot</button>
+        </div>
+      </div>
+      <div class="c">
+        <div class="clust-g" id="node-grid"></div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div id="page-logs" class="page">
+      <div class="ph">
+        <div><h1>Log Stream</h1><p>Stdout/Stderr from Kubernetes Pods</p></div>
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="document.getElementById('logbox').innerHTML=''"><i class="fas fa-trash"></i> Clear</button>
+          <button class="btn" id="lbl-pause" onclick="toggleLogs()"><i class="fas fa-pause"></i> Pause</button>
+        </div>
+      </div>
+      <div class="log-box" id="logbox"></div>
+    </div>
+
+    <!-- JOBS -->
+    <div id="page-jobs" class="page">
+      <div class="ph">
+        <div><h1>Job Queue</h1><p>Distributed training &amp; fine-tuning orchestrator</p></div>
+        <button class="btn btn-pri" onclick="submitJob()"><i class="fas fa-plus"></i> Submit Run</button>
+      </div>
+      <div class="c">
+        <table class="t">
+          <thead><tr><th>Job ID</th><th>Script / Config</th><th>Dataset</th><th>Hardware</th><th>Progress</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="jobs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MODELS -->
+    <div id="page-models" class="page">
+      <div class="ph">
+        <div><h1>Model Deployments</h1><p>Model registry and inference endpoints</p></div>
+        <button class="btn"><i class="fas fa-upload"></i> Import Model</button>
+      </div>
+      <div class="mod-g" id="mod-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"><i class="fas fa-info-circle"></i> <span id="toast-msg">Action completed</span></div>
+
+<script>
+// state
+const state={
+  page:'dash',
+  utilData:Array.from({length:20},()=>Math.random()*20+70),
+  tempData:Array.from({length:20},()=>Math.random()*15+65),
+  logsActive:true,
+  nodes:Array.from({length:24},(_,i)=>({id:`node-${(i+1).toString().padStart(2,'0')}`,st:Math.random()>.9?'st-wrn':'st-ok',ut:Math.floor(Math.random()*40+55),vr:Math.floor(Math.random()*30+65),t:Math.floor(Math.random()*20+60)})),
+  jobs:[
+    {id:'run-089A',m:'GPT-4V-mini-finetune',d:'laion-400m',h:'16x A100 (80G)',p:84,e:'2h 10m',s:'R'},
+    {id:'run-089B',m:'llama-3-8b-instruct',d:'alpaca-clean',h:'8x H100',p:45,e:'11h 30m',s:'R'},
+    {id:'run-089C',m:'mistral-7b-v0.2',d:'wiki-en',h:'4x A100',p:98,e:'4m',s:'R'},
+    {id:'run-089D',m:'phi-3-mini-dpo',d:'hh-rlhf',h:'2x A100',p:0,e:'Queued',s:'Q'},
+    {id:'run-089E',m:'stable-diff-xl',d:'midjourney-v6',h:'32x H100',p:12,e:'4d 12h',s:'F'}
+  ],
+  models:[
+    {nm:'GPT-4V-mini',vr:'v1.4.2',p:'14B',ctx:'128K',tps:420,st:'Live'},
+    {nm:'LLaMA-3-8B',vr:'v2.0.0',p:'8B',ctx:'8K',tps:1250,st:'Live'},
+    {nm:'Mistral-7B',vr:'v1.1',p:'7B',ctx:'32K',tps:890,st:'Paused'},
+    {nm:'Stable Diffusion XL',vr:'v1.0',p:'3.5B',ctx:'N/A',tps:14,st:'Live'}
+  ]
+};
+
+// UI nav
+function nav(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${pg}`).classList.add('active');
+  document.querySelectorAll('.s-item').forEach(i=>i.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  state.page=pg;
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// Charts
+const ctxU=document.getElementById('utilChart').getContext('2d');
+const utilCh=new Chart(ctxU,{type:'line',data:{labels:Array(20).fill(''),datasets:[{data:state.utilData,borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,.15)',borderWidth:2,fill:true,pointRadius:0,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8'}}}}});
+
+const ctxT=document.getElementById('tempChart').getContext('2d');
+const tempCh=new Chart(ctxT,{type:'line',data:{labels:Array(20).fill(''),datasets:[{data:state.tempData,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,.15)',borderWidth:2,fill:true,pointRadius:0,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:40,max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8'}}}}});
+
+function pushD(c,arr,v){
+  arr.shift();arr.push(v);
+  c.data.datasets[0].data=arr;
+  c.update('none');
+}
+setInterval(()=>{
+  if(state.page==='dash'){
+    const u=Math.floor(Math.random()*20+74);
+    const t=Math.floor(Math.random()*15+68);
+    pushD(utilCh,state.utilData,u);
+    pushD(tempCh,state.tempData,t);
+    document.getElementById('gpu-util').textContent=`${u}%`;
+    document.getElementById('gpu-bar').style.width=`${u}%`;
+  }
+},2000);
+
+// Cluster
+function renderNodes(){
+  const g=document.getElementById('node-grid');
+  g.innerHTML=state.nodes.map(n=>`
+    <div class="node">
+      <div class="n-h"><span class="n-nm">${n.id}</span><div class="n-st ${n.st}"></div></div>
+      <div class="n-m"><span class="n-m-l">GPU Util</span><span>${n.ut}%</span></div>
+      <div class="n-bar"><div class="n-fill" style="width:${n.ut}%"></div></div>
+      <div class="n-m"><span class="n-m-l">VRAM</span><span>${n.vr}%</span></div>
+      <div class="n-bar"><div class="n-fill" style="width:${n.vr}%;background:#8b5cf6"></div></div>
+      <div class="n-m"><span class="n-m-l">Temp</span><span style="color:${n.t>80?'#ef4444':''}">${n.t}°C</span></div>
+    </div>
+  `).join('');
+}
+renderNodes();
+setInterval(()=>{
+  state.nodes.forEach(n=>{
+    if(n.st!=='st-err'){
+      n.ut=Math.max(10,Math.min(100,n.ut+(Math.random()-.5)*15));
+      n.vr=Math.max(10,Math.min(100,n.vr+(Math.random()-.5)*5));
+      n.t=Math.max(40,Math.min(95,n.t+(Math.random()-.5)*8));
+      if(n.t>88)n.st='st-wrn';else n.st='st-ok';
+    }
+  });
+  if(state.page==='clust') renderNodes();
+},3000);
+
+function rebootNodes(){
+  state.nodes.forEach(n=>{if(n.st==='st-wrn'||n.st==='st-err'){n.st='st-ok';n.t=45;n.ut=10;n.vr=10;}});
+  renderNodes();
+  toast('Warning nodes have been rebooted');
+}
+
+// Jobs
+function getStatFn(s){
+  if(s==='R')return `<span class="pill p-r">Running</span>`;
+  if(s==='Q')return `<span class="pill p-q">Queued</span>`;
+  if(s==='F')return `<span class="pill p-f">Failed OOM</span>`;
+  if(s==='S')return `<span class="pill p-s">Completed</span>`;
+}
+function renderJobs(){
+  const b=document.getElementById('jobs-tbody');
+  const d=document.getElementById('dash-jobs');
+  const h=state.jobs.map(j=>`
+    <tr>
+      <td><code>${j.id}</code></td><td><strong>${j.m}</strong></td><td>${j.d}</td><td style="color:var(--txm)">${j.h}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="prog"><div class="prog-f" style="width:${j.p}%;background:${j.s==='F'?'#ef4444':(j.s==='S'?'#10b981':'')}"></div></div>
+          <span style="font-size:.75rem">${j.p}%</span>
+        </div>
+      </td>
+      <td>${getStatFn(j.s)}</td>
+      <td>
+        ${j.s==='R'||j.s==='Q'?`<button class="btn" style="padding:4px 8px;font-size:.7rem" onclick="kJob('${j.id}')"><i class="fas fa-stop"></i> Kill</button>`:
+        `<button class="btn" style="padding:4px 8px;font-size:.7rem" onclick="toast('Logs downloaded')"><i class="fas fa-download"></i></button>`}
+      </td>
+    </tr>
+  `).join('');
+  b.innerHTML=h;
+  d.innerHTML=state.jobs.slice(0,3).map(j=>`
+    <tr><td><code>${j.id}</code></td><td><strong>${j.m}</strong></td><td style="color:var(--txm)">${j.h}</td><td><div class="prog" style="width:80px"><div class="prog-f" style="width:${j.p}%"></div></div></td><td style="font-size:.8rem;color:var(--txm)">${j.e}</td><td>${getStatFn(j.s)}</td></tr>
+  `).join('');
+  document.getElementById('job-cnt').textContent=state.jobs.filter(j=>j.s==='R').length;
+}
+renderJobs();
+
+function submitJob(){
+  const id=`run-${Math.random().toString(36).substr(2,4).toUpperCase()}`;
+  state.jobs.unshift({id,m:'mixtral-8x7b-instruct',d:'custom-corpus',h:'8x A100',p:0,e:'Pending',s:'Q'});
+  renderJobs();toast(`Job ${id} submitted to scheduler`);
+}
+function kJob(id){
+  const j=state.jobs.find(x=>x.id===id);
+  if(j){j.s='F';j.p=j.p;renderJobs();toast(`SIGKILL sent to ${id}`);}
+}
+
+// Models
+function deployModel(i){
+  state.models[i].st = state.models[i].st==='Live'?'Paused':'Live';
+  renderModels();toast(`${state.models[i].nm} is now ${state.models[i].st}`);
+}
+function renderModels(){
+  const g=document.getElementById('mod-grid');
+  g.innerHTML=state.models.map((m,i)=>`
+    <div class="mc">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div class="m-nm">${m.nm}</div><div class="m-ver">${m.vr}</div></div>
+        <span class="pill ${m.st==='Live'?'p-r':'p-q'}">${m.st}</span>
+      </div>
+      <div class="m-stat"><span>Params</span><span style="color:var(--tx)">${m.p}</span></div>
+      <div class="m-stat"><span>Context</span><span style="color:var(--tx)">${m.ctx}</span></div>
+      <div class="m-stat"><span>Throughput</span><span style="color:var(--c);font-family:'JetBrains Mono'">${m.tps} tok/s</span></div>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn" style="flex:1;justify-content:center;background:var(--bg)" onclick="deployModel(${i})">${m.st==='Live'?'<i class="fas fa-pause"></i> Suspend':'<i class="fas fa-play"></i> Deploy'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+renderModels();
+
+// Logs
+const logArr=[
+  {lvl:'I',m:'Epoch 14/50 completed — loss: 0.1421, eval_acc: 94.2%'},
+  {lvl:'I',m:'Checkpoint saved to s3://llm-checkpoints/run-089A/ep14'},
+  {lvl:'W',m:'Node node-12 reporting high thermal load (89C)'},
+  {lvl:'I',m:'Data loader: fetching shards 42-50 from object store'},
+  {lvl:'I',m:'Gradient clipping applied (norm=12.4)'},
+  {lvl:'E',m:'CUDA OOM encountered on node-24. Attempting automatic micro-batch size reduction.'},
+  {lvl:'S',m:'Micro-batch size reduced to 4. Resuming pipeline.'},
+  {lvl:'I',m:'FSDP sync complete. Throughput: 42.1 TFLOPS/sec'}
+];
+const lb=document.getElementById('logbox');
+function addLog(){
+  if(!state.logsActive)return;
+  const l=logArr[Math.floor(Math.random()*logArr.length)];
+  const t=new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
+  const d=document.createElement('div');d.className='log';
+  d.innerHTML=`<span class="l-t">[${t}]</span><span class="l-lvl lvl-${l.lvl}">${l.lvl}</span><span class="l-msg">${l.m}</span>`;
+  lb.appendChild(d);
+  if(lb.children.length>50)lb.removeChild(lb.firstChild);
+  lb.scrollTop=lb.scrollHeight;
+}
+setInterval(addLog,1500);
+for(let i=0;i<10;i++)addLog();
+
+function toggleLogs(){
+  state.logsActive=!state.logsActive;
+  document.getElementById('lbl-pause').innerHTML=state.logsActive?'<i class="fas fa-pause"></i> Pause':'<i class="fas fa-play" style="color:var(--g)"></i> Resume';
+}
+function simRefresh(){toast('Synchronizing telemetry data...');}
+</script>
+<script src="../js/ai-agent.js"></script>
+</body>
+</html>
